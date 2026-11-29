@@ -49,6 +49,7 @@ pnpm-debug.log*
 
 # IDE & OS
 **/.vscode/
+.vscode/
 **/.idea/
 *.swp
 *.swo
