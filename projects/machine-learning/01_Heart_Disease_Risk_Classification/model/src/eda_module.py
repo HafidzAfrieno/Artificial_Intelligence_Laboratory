@@ -4,6 +4,8 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 import seaborn as sns
 import math
+from scipy.stats import chi2_contingency
+from sklearn.feature_selection import mutual_info_classif, mutual_info_regression
 from src.feature_engineering_module import detect_feature_types
 
 
@@ -312,7 +314,7 @@ def bivariate_analyze(
         ignore_cols=excluded,
         force_categorical=force_categorical,
         force_numeric=force_numeric,
-        verbose=True
+        verbose=False
     )
 
     plot_df = df.dropna(subset=[target_col]).copy()
@@ -522,3 +524,330 @@ def bivariate_analyze(
 
     else:
         raise ValueError("Parameter 'task' harus bernilai 'auto', 'classification', atau 'regression'.")
+
+
+def _cramers_v(x: pd.Series, y: pd.Series) -> float:
+    """Menghitung Cramér's V antara dua variabel kategori (rentang 0 s.d. 1)."""
+    valid = pd.DataFrame({'x': x, 'y': y}).dropna()
+    if valid.empty or valid['x'].nunique() < 2 or valid['y'].nunique() < 2:
+        return 0.0
+
+    confusion_matrix = pd.crosstab(valid['x'], valid['y'])
+    chi2 = chi2_contingency(confusion_matrix)[0]
+    n = confusion_matrix.sum().sum()
+    r, k = confusion_matrix.shape
+    min_dim = min(k - 1, r - 1)
+
+    if min_dim == 0 or n == 0:
+        return 0.0
+    return float(np.sqrt((chi2 / n) / min_dim))
+
+
+def multivariate_analyze(
+    df: pd.DataFrame,
+    target_col: str,
+    task: str = 'auto',
+    ignore_cols: list = None,
+    cat_threshold: int = 15,
+    force_categorical: list = None,
+    force_numeric: list = None,
+    label_map: dict = None,
+    corr_method: str = 'pearson',
+    top_interactions: int = 3,
+    top_n_cats: int = 8
+):
+    """
+    Melakukan Multivariate Analysis terpadu untuk fitur Numerik & Kategori terhadap Target:
+    1. Unified Horizontal Bar Chart : Peringkat pengaruh seluruh fitur X (Numerik + Kategori)
+       terhadap target Y menggunakan Mutual Information Score.
+    2. Dual Association Heatmap     : Korelasi antar fitur numerik (Pearson/Spearman) &
+       asosiasi antar fitur kategori (Cramér's V) untuk mendeteksi redundansi fitur.
+    3. Top Interaction Plots        : Visualisasi interaksi 3 variabel (X_num + X_cat + Y):
+       - Target Numerik  -> Scatter Plot (X_num vs Y, warna berdasarkan X_cat)
+       - Target Kategori -> Grouped Boxplot (X_cat vs X_num, warna berdasarkan kelas Y)
+
+    Parameters:
+    -----------
+    df : pd.DataFrame
+        Dataset yang akan dianalisis.
+    target_col : str
+        Nama kolom target (Y).
+    task : str, default='auto'
+        Tipe target: 'classification', 'regression', atau 'auto'.
+    ignore_cols : list, optional
+        Kolom selain target yang diabaikan (misal: kolom ID).
+    cat_threshold : int, default=15
+        Batas nilai unik maksimal agar kolom angka dianggap kategorik ter-encoding.
+    force_categorical : list, optional
+        Daftar fitur yang dipaksa masuk ke kategorik.
+    force_numeric : list, optional
+        Daftar fitur yang dipaksa masuk ke numerik.
+    label_map : dict, optional
+        Kamus label khusus target klasifikasi yang sudah di-encode (misal: {0: 'Sehat', 1: 'Berisiko'}).
+    corr_method : str, default='pearson'
+        Metode korelasi untuk heatmap numerik ('pearson' atau 'spearman').
+    top_interactions : int, default=3
+        Jumlah kombinasi interaksi fitur teratas yang divisualisasikan pada plot interaksi.
+    top_n_cats : int, default=8
+        Batas kategori terbanyak yang ditampilkan pada sumbu/hue plot interaksi.
+    """
+    if target_col not in df.columns:
+        raise ValueError(f"Kolom target '{target_col}' tidak ditemukan dalam DataFrame.")
+
+    # 1. Deteksi tipe task target (Classification vs Regression)
+    if task == 'auto':
+        _, target_cat = detect_feature_types(
+            df[[target_col]],
+            cat_threshold=cat_threshold,
+            verbose=False
+        )
+        task = 'classification' if target_col in target_cat else 'regression'
+
+    # 2. Pisahkan fitur X numerik dan kategori
+    excluded = list(set((ignore_cols or []) + [target_col]))
+    num_cols, cat_cols = detect_feature_types(
+        df=df,
+        cat_threshold=cat_threshold,
+        ignore_cols=excluded,
+        force_categorical=force_categorical,
+        force_numeric=force_numeric,
+        verbose=True
+    )
+
+    all_features = num_cols + cat_cols
+    if not all_features:
+        print("Tidak ada fitur valid untuk dianalisis.")
+        return
+
+    work_df = df.dropna(subset=[target_col]).copy()
+    sns.set_theme(style="whitegrid")
+
+    # Rapikan format integer pada fitur kategori yang ter-encoding (misal 1.0 -> 1)
+    for col in cat_cols:
+        if pd.api.types.is_numeric_dtype(work_df[col]) and (work_df[col].dropna() % 1 == 0).all():
+            work_df[col] = work_df[col].astype('Int64')
+
+    # Siapkan representasi target sesuai jenis task
+    is_classification = (task.lower() == 'classification')
+    if is_classification:
+        if pd.api.types.is_numeric_dtype(work_df[target_col]) and (work_df[target_col] % 1 == 0).all():
+            work_df[target_col] = work_df[target_col].astype(int)
+
+        target_codes, _ = pd.factorize(work_df[target_col], sort=True)
+        work_df['_target_code'] = target_codes
+
+        if label_map is not None:
+            work_df['_target_display'] = work_df[target_col].map(label_map).fillna(work_df[target_col]).astype(str)
+        else:
+            work_df['_target_display'] = work_df[target_col].astype(str)
+    else:
+        work_df['_target_display'] = work_df[target_col]
+
+    # =========================================================================
+    # PLOT 1: UNIFIED FEATURE RANKING (MUTUAL INFORMATION HORIZONTAL BAR CHART)
+    # =========================================================================
+    X_mi = pd.DataFrame(index=work_df.index)
+    discrete_mask = []
+
+    for col in all_features:
+        if col in cat_cols:
+            X_mi[col] = pd.factorize(work_df[col])[0]  # NaN otomatis jadi -1
+            discrete_mask.append(True)
+        else:
+            X_mi[col] = work_df[col].fillna(work_df[col].median())
+            discrete_mask.append(False)
+
+    if is_classification:
+        mi_scores = mutual_info_classif(
+            X_mi, work_df['_target_code'], discrete_features=discrete_mask, random_state=42
+        )
+    else:
+        mi_scores = mutual_info_regression(
+            X_mi, work_df[target_col], discrete_features=discrete_mask, random_state=42
+        )
+
+    mi_series = pd.Series(mi_scores, index=all_features).sort_values(ascending=True)
+    bar_colors = ["#2563EB" if col in num_cols else "#0D9488" for col in mi_series.index]
+
+    fig, ax = plt.subplots(figsize=(10.5, max(4.5, len(all_features) * 0.42)))
+    bars = ax.barh(mi_series.index, mi_series.values, color=bar_colors, edgecolor="white", height=0.65)
+
+    ax.set_xlim(0, max(mi_series.max() * 1.18, 0.05))
+    ax.set_title(
+        f"Multivariate Feature Ranking vs '{target_col}' (Mutual Information Score)",
+        fontsize=13, fontweight='bold', pad=14
+    )
+    ax.set_xlabel("Mutual Information Score (Semakin tinggi = semakin informatif)", fontsize=10.5)
+    ax.set_ylabel("Fitur (X)", fontsize=10.5)
+
+    legend_handles = [
+        Patch(facecolor="#2563EB", label="Fitur Numerik"),
+        Patch(facecolor="#0D9488", label="Fitur Kategori")
+    ]
+    ax.legend(handles=legend_handles, loc="lower right", frameon=True, facecolor="#F8FAFC")
+
+    offset = ax.get_xlim()[1] * 0.015
+    for bar, val in zip(bars, mi_series.values):
+        ax.text(
+            val + offset, bar.get_y() + bar.get_height() / 2,
+            f"{val:.3f}", va='center', ha='left', fontsize=9, fontweight='bold', color="#0F172A"
+        )
+
+    plt.tight_layout()
+    plt.show()
+
+    # =========================================================================
+    # PLOT 2: DUAL ASSOCIATION HEATMAP (NUMERIK & KATEGORI)
+    # =========================================================================
+    has_num = len(num_cols) > 0
+    has_cat = len(cat_cols) > 0
+    n_heatmaps = int(has_num) + int(has_cat)
+
+    if n_heatmaps > 0:
+        fig, axes = plt.subplots(1, n_heatmaps, figsize=(8 * n_heatmaps, 6.5))
+        if n_heatmaps == 1:
+            axes = [axes]
+
+        fig.suptitle(
+            "Multivariate Redundancy & Association Heatmaps",
+            fontsize=15, fontweight='bold', y=1.02
+        )
+        ax_idx = 0
+
+        # Heatmap A: Korelasi Numerik
+        if has_num:
+            is_binary = is_classification and (work_df[target_col].nunique() == 2)
+            if not is_classification:
+                num_hm_cols = num_cols + [target_col]
+                corr_mat = work_df[num_hm_cols].corr(method=corr_method)
+                hm_title = f"Korelasi Numerik & Target ({corr_method.capitalize()})"
+            elif is_binary:
+                num_hm_cols = num_cols + ['_target_code']
+                corr_mat = work_df[num_hm_cols].corr(method=corr_method).rename(
+                    index={'_target_code': f"{target_col} (Target)"},
+                    columns={'_target_code': f"{target_col} (Target)"}
+                )
+                hm_title = f"Korelasi Numerik & Target Binary ({corr_method.capitalize()})"
+            else:
+                corr_mat = work_df[num_cols].corr(method=corr_method)
+                hm_title = f"Multicollinearity Fitur Numerik ({corr_method.capitalize()})"
+
+            mask_num = np.triu(np.ones_like(corr_mat, dtype=bool), k=1)
+            sns.heatmap(
+                corr_mat, mask=mask_num, annot=True, fmt=".2f",
+                cmap="RdBu_r", vmin=-1, vmax=1, center=0,
+                linewidths=0.6, cbar_kws={"shrink": 0.8}, ax=axes[ax_idx]
+            )
+            axes[ax_idx].set_title(hm_title, fontsize=11.5, fontweight='bold')
+            axes[ax_idx].tick_params(axis='x', rotation=35)
+            axes[ax_idx].tick_params(axis='y', rotation=0)
+            ax_idx += 1
+
+        # Heatmap B: Asosiasi Kategori (Cramér's V)
+        if has_cat:
+            cat_hm_cols = cat_cols + ([target_col] if is_classification else [])
+            n_c = len(cat_hm_cols)
+            cramers_mat = pd.DataFrame(np.eye(n_c), index=cat_hm_cols, columns=cat_hm_cols)
+
+            for i in range(n_c):
+                for j in range(i + 1, n_c):
+                    v = _cramers_v(work_df[cat_hm_cols[i]], work_df[cat_hm_cols[j]])
+                    cramers_mat.iloc[i, j] = v
+                    cramers_mat.iloc[j, i] = v
+
+            if is_classification:
+                cramers_mat = cramers_mat.rename(
+                    index={target_col: f"{target_col} (Target)"},
+                    columns={target_col: f"{target_col} (Target)"}
+                )
+
+            mask_cat = np.triu(np.ones_like(cramers_mat, dtype=bool), k=1)
+            sns.heatmap(
+                cramers_mat, mask=mask_cat, annot=True, fmt=".2f",
+                cmap="YlGnBu", vmin=0, vmax=1,
+                linewidths=0.6, cbar_kws={"shrink": 0.8}, ax=axes[ax_idx]
+            )
+            axes[ax_idx].set_title("Asosiasi Fitur Kategori (Cramér's V)", fontsize=11.5, fontweight='bold')
+            axes[ax_idx].tick_params(axis='x', rotation=35)
+            axes[ax_idx].tick_params(axis='y', rotation=0)
+
+        plt.tight_layout()
+        plt.show()
+
+    # =========================================================================
+    # PLOT 3: MULTIVARIATE INTERACTION PLOTS (X_num + X_cat + Target Y)
+    # =========================================================================
+    if has_num and has_cat and top_interactions > 0:
+        # Ambil fitur numerik dan kategori terbaik berdasarkan Mutual Information
+        ranked_num = [c for c in mi_series.index[::-1] if c in num_cols]
+        ranked_cat = [c for c in mi_series.index[::-1] if c in cat_cols]
+
+        pairs = []
+        for n_col in ranked_num:
+            for c_col in ranked_cat:
+                pairs.append((n_col, c_col))
+                if len(pairs) >= top_interactions:
+                    break
+            if len(pairs) >= top_interactions:
+                break
+
+        n_pairs = len(pairs)
+        fig, axes = plt.subplots(1, n_pairs, figsize=(5.6 * n_pairs, 4.6))
+        if n_pairs == 1:
+            axes = [axes]
+
+        mode_label = "Grouped Boxplot" if is_classification else "Scatter Plot + Hue"
+        fig.suptitle(
+            f"Top-{n_pairs} Multivariate Interaction Plots ({mode_label})",
+            fontsize=14.5, fontweight='bold', y=1.03
+        )
+
+        for idx, (n_col, c_col) in enumerate(pairs):
+            ax = axes[idx]
+            sub = work_df[[n_col, c_col, '_target_display']].dropna().copy()
+            top_cats = sub[c_col].value_counts().head(top_n_cats).index
+            sub = sub[sub[c_col].isin(top_cats)]
+            order_cats = [str(c) for c in top_cats]
+            sub[c_col] = sub[c_col].astype(str)
+
+            if is_classification:
+                # Target Kategori: X = Fitur Kategori, Y = Fitur Numerik, Hue = Kelas Target
+                classes = sorted(sub['_target_display'].unique())
+                sns.boxplot(
+                    data=sub,
+                    x=c_col,
+                    y=n_col,
+                    hue='_target_display',
+                    order=order_cats,
+                    hue_order=classes,
+                    palette=sns.color_palette("viridis", len(classes)),
+                    flierprops=dict(marker='o', markerfacecolor='#DC2626', markersize=3.5),
+                    ax=ax
+                )
+                ax.set_title(f"{c_col} × {n_col} vs {target_col}", fontsize=11, fontweight='bold')
+                ax.set_xlabel(c_col, fontsize=10)
+                ax.set_ylabel(n_col, fontsize=10)
+                ax.tick_params(axis='x', rotation=25 if len(order_cats) > 4 else 0)
+                ax.legend(title=target_col, fontsize=8.5, title_fontsize=9)
+            else:
+                # Target Numerik: X = Fitur Numerik, Y = Target Numerik, Hue = Fitur Kategori
+                sns.scatterplot(
+                    data=sub,
+                    x=n_col,
+                    y='_target_display',
+                    hue=c_col,
+                    hue_order=order_cats,
+                    palette=sns.color_palette("tab10", len(order_cats)),
+                    alpha=0.65,
+                    s=40,
+                    edgecolor="white",
+                    linewidth=0.4,
+                    ax=ax
+                )
+                ax.set_title(f"{n_col} vs {target_col} (by {c_col})", fontsize=11, fontweight='bold')
+                ax.set_xlabel(n_col, fontsize=10)
+                ax.set_ylabel(target_col, fontsize=10)
+                ax.legend(title=c_col, fontsize=8.5, title_fontsize=9)
+
+        plt.tight_layout()
+        plt.show()
