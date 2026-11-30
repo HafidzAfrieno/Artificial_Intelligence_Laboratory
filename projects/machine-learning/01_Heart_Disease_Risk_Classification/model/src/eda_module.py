@@ -7,6 +7,7 @@ import math
 from scipy.stats import chi2_contingency
 from sklearn.feature_selection import mutual_info_classif, mutual_info_regression
 from src.feature_engineering_module import detect_feature_types
+from IPython.display import display
 
 
 def analyze_target(
@@ -851,3 +852,314 @@ def multivariate_analyze(
 
         plt.tight_layout()
         plt.show()
+
+def _correlation_ratio(categories: pd.Series, values: pd.Series) -> float:
+    valid = pd.DataFrame({'cat': categories, 'val': values}).dropna()
+    if valid.empty or valid['cat'].nunique() < 2:
+        return 0.0
+    y_mean = valid['val'].mean()
+    ss_total = ((valid['val'] - y_mean) ** 2).sum()
+    if ss_total == 0:
+        return 0.0
+    ss_between = sum(
+        len(group) * ((group['val'].mean() - y_mean) ** 2)
+        for _, group in valid.groupby('cat')
+    )
+    return float(np.sqrt(ss_between / ss_total))
+
+
+def analyze_linearity(
+    df: pd.DataFrame,
+    target_col: str,
+    task: str = 'auto',
+    ignore_cols: list = None,
+    cat_threshold: int = 15,
+    force_categorical: list = None,
+    force_numeric: list = None,
+    ordinal_orders: dict = None,
+    n_bins: int = 10,
+    n_cols: int = 3,
+    return_summary: bool = False
+) -> dict[str, pd.DataFrame] | None:
+    """
+    Mengecek linearitas fitur X (Numerik & Kategori) terhadap Target Y secara otomatis:
+    - Skenario A (Target Numerik / Regresi)     : Binned Mean vs Linear Fit & Point Plot Mean
+    - Skenario B (Target Kategori / Klasifikasi): Binned Log-Odds vs Linear Fit & Point Plot Log-Odds
+    """
+    if target_col not in df.columns:
+        raise ValueError(f"Kolom target '{target_col}' tidak ditemukan dalam DataFrame.")
+
+    ordinal_orders = ordinal_orders or {}
+
+    # 1. Deteksi otomatis tipe target (Regresi vs Klasifikasi)
+    if task == 'auto':
+        _, target_cat = detect_feature_types(
+            df[[target_col]],
+            cat_threshold=cat_threshold,
+            verbose=False
+        )
+        task = 'classification' if target_col in target_cat else 'regression'
+
+    # 2. Pisahkan fitur X numerik dan kategori
+    excluded = list(set((ignore_cols or []) + [target_col]))
+    num_cols, cat_cols = detect_feature_types(
+        df=df,
+        cat_threshold=cat_threshold,
+        ignore_cols=excluded,
+        force_categorical=force_categorical,
+        force_numeric=force_numeric,
+        verbose=False
+    )
+
+    work_df = df.dropna(subset=[target_col]).copy()
+    is_classification = (task.lower() == 'classification')
+
+    if is_classification:
+        target_codes, unique_classes = pd.factorize(work_df[target_col], sort=True)
+        work_df['_y_num'] = target_codes
+        n_classes = len(unique_classes)
+        is_binary = (n_classes == 2)
+        target_label_str = f"{target_col} ({'Binary' if is_binary else f'{n_classes}-Class'})"
+    else:
+        work_df['_y_num'] = work_df[target_col].astype(float)
+        unique_classes = None
+        is_binary = False
+        target_label_str = f"{target_col} (Regresi)"
+
+    sns.set_theme(style="whitegrid")
+    num_summary_df = pd.DataFrame()
+    cat_summary_df = pd.DataFrame()
+
+    # =========================================================================
+    # BAGIAN 1: AUDIT & VISUALISASI FITUR NUMERIK VS TARGET
+    # =========================================================================
+    if num_cols:
+        X_mi = work_df[num_cols].fillna(work_df[num_cols].median())
+        mi_scores = (
+            mutual_info_classif(X_mi, work_df['_y_num'], random_state=42)
+            if is_classification else
+            mutual_info_regression(X_mi, work_df['_y_num'], random_state=42)
+        )
+
+        num_records = []
+        for idx, col in enumerate(num_cols):
+            valid = work_df[[col, '_y_num']].dropna()
+            if len(valid) < 5 or valid[col].nunique() < 2:
+                continue
+
+            r_pearson = valid[col].corr(valid['_y_num'], method='pearson')
+            r_spearman = valid[col].corr(valid['_y_num'], method='spearman')
+            mi_val = mi_scores[idx]
+
+            abs_p, abs_s = abs(r_pearson), abs(r_spearman)
+            diff = abs_s - abs_p
+
+            if abs_p < 0.15 and abs_s < 0.15 and mi_val > 0.12:
+                indikasi = "Non-Linear (Kurva U / Non-Monotonik)"
+            elif diff > 0.12 and abs_s > 0.25:
+                indikasi = "Non-Linear (Monotonik Melengkung)"
+            elif abs_p >= 0.25:
+                indikasi = "Cenderung Linear"
+            else:
+                indikasi = "Hubungan Lemah / Acak"
+
+            num_records.append({
+                'Target': target_label_str,
+                'Fitur Numerik': col,
+                'Pearson (r)': round(r_pearson, 3),
+                'Spearman (rho)': round(r_spearman, 3),
+                'Mutual Info': round(mi_val, 3),
+                'Indikasi Pola': indikasi
+            })
+
+        num_summary_df = pd.DataFrame(num_records)
+        if not num_summary_df.empty:
+            display(num_summary_df)
+
+            n_num = len(num_summary_df)
+            n_rows = math.ceil(n_num / n_cols)
+            fig, axes = plt.subplots(n_rows, n_cols, figsize=(5.3 * n_cols, 4.2 * n_rows))
+            axes = np.array(axes).flatten()
+            fig.suptitle(
+                f"Cek Linearitas Fitur Numerik vs '{target_col}'",
+                fontsize=14.5, fontweight='bold', y=1.02
+            )
+
+            for idx, row in num_summary_df.iterrows():
+                col = row['Fitur Numerik']
+                ax = axes[idx]
+                valid = work_df[[col, '_y_num']].dropna().copy()
+
+                valid['_bin'] = pd.qcut(valid[col], q=min(n_bins, valid[col].nunique()), duplicates='drop')
+                binned = valid.groupby('_bin', observed=True).agg(
+                    x_mid=(col, 'median'),
+                    y_mean=('_y_num', 'mean')
+                ).dropna()
+
+                if is_classification and is_binary:
+                    prob = np.clip(binned['y_mean'], 1e-3, 1 - 1e-3)
+                    binned['y_plot'] = np.log(prob / (1 - prob))
+                    y_title = f"Log-Odds ({unique_classes[1]})"
+                else:
+                    binned['y_plot'] = binned['y_mean']
+                    y_title = f"Rata-rata {target_col}"
+
+                ax.plot(
+                    binned['x_mid'], binned['y_plot'],
+                    marker='o', color='#16A34A', linewidth=2, markersize=5,
+                    label='Kurva Aktual (Binned)'
+                )
+
+                if len(binned) >= 2:
+                    slope, intercept = np.polyfit(binned['x_mid'], binned['y_plot'], 1)
+                    ax.plot(
+                        binned['x_mid'], slope * binned['x_mid'] + intercept,
+                        color='#DC2626', linestyle='--', linewidth=1.6,
+                        label='Ekspektasi Linear'
+                    )
+
+                ax.set_title(f"{col}\n({row['Indikasi Pola']})", fontsize=10.5, fontweight='bold')
+                ax.set_xlabel(col, fontsize=9.5)
+                ax.set_ylabel(y_title if idx % n_cols == 0 else "", fontsize=9.5)
+                ax.legend(fontsize=8)
+
+            for j in range(idx + 1, len(axes)):
+                axes[j].set_visible(False)
+
+            plt.tight_layout()
+            plt.show()
+
+    # =========================================================================
+    # BAGIAN 2: AUDIT & VISUALISASI FITUR KATEGORI VS TARGET
+    # =========================================================================
+    if cat_cols:
+        cat_records = []
+        encoded_map_info = {}
+
+        for col in cat_cols:
+            valid = work_df[[col, '_y_num']].dropna().copy()
+            if valid.empty or valid[col].nunique() < 2:
+                continue
+
+            is_already_numeric = pd.api.types.is_numeric_dtype(valid[col])
+            n_unique = valid[col].nunique()
+
+            if is_already_numeric:
+                if (valid[col] % 1 == 0).all():
+                    valid[col] = valid[col].astype(int)
+                valid['_encoded_col'] = valid[col]
+                tick_labels = {val: str(val) for val in sorted(valid[col].unique())}
+                status_enc = "Sudah Encoded"
+            else:
+                if col in ordinal_orders:
+                    order_list = ordinal_orders[col]
+                    cat_type = pd.CategoricalDtype(categories=order_list, ordered=True)
+                    codes = valid[col].astype(cat_type).cat.codes
+                    if (codes == -1).any():
+                        codes, uniques = pd.factorize(valid[col], sort=True)
+                        tick_labels = {i: f"{lbl} ({i})" for i, lbl in enumerate(uniques)}
+                        status_enc = "Auto-Encoded (Abjad)"
+                    else:
+                        tick_labels = {i: f"{lbl} ({i})" for i, lbl in enumerate(order_list)}
+                        status_enc = "Ordinal Custom"
+                else:
+                    codes, uniques = pd.factorize(valid[col], sort=True)
+                    tick_labels = {i: f"{lbl} ({i})" for i, lbl in enumerate(uniques)}
+                    status_enc = "Auto-Encoded (Abjad)"
+
+                valid['_encoded_col'] = codes
+
+            encoded_map_info[col] = (valid[['_encoded_col', '_y_num']], tick_labels)
+
+            total_assoc = (
+                _cramers_v(valid['_encoded_col'], valid['_y_num'])
+                if is_classification else _correlation_ratio(valid['_encoded_col'], valid['_y_num'])
+            )
+            r_pearson = valid['_encoded_col'].corr(valid['_y_num'], method='pearson')
+            abs_p = abs(r_pearson)
+            non_linear_gap = total_assoc - abs_p
+
+            if n_unique == 2:
+                saran = "Binary (2 Kelas) -> Aman sebagai Binary Encoding (0/1)"
+            elif not is_already_numeric and col not in ordinal_orders:
+                saran = "Nominal (Tanpa Urutan) -> Wajib One-Hot Encoding"
+            elif non_linear_gap > 0.10 or (total_assoc > 0.22 and abs_p < 0.15):
+                saran = "Non-Linear (Pola U/Lompat) -> Gunakan One-Hot Encoding"
+            elif abs_p >= 0.25:
+                saran = "Cenderung Linear -> Aman sebagai Ordinal Encoding"
+            else:
+                saran = "Hubungan Lemah -> Gunakan One-Hot Encoding"
+
+            assoc_col_name = "Cramér's V" if is_classification else "Corr Ratio (Eta)"
+            cat_records.append({
+                'Target': target_label_str,
+                'Fitur Kategori': col,
+                'Status Awal': status_enc,
+                'Pearson (r)': round(r_pearson, 3),
+                assoc_col_name: round(total_assoc, 3),
+                'Non-Linear Gap': round(non_linear_gap, 3),
+                'Indikasi & Saran': saran
+            })
+
+        cat_summary_df = pd.DataFrame(cat_records)
+        if not cat_summary_df.empty:
+            display(cat_summary_df)
+
+            plot_cat_cols = list(encoded_map_info.keys())
+            n_cat = len(plot_cat_cols)
+            n_rows = math.ceil(n_cat / n_cols)
+            fig, axes = plt.subplots(n_rows, n_cols, figsize=(5.3 * n_cols, 4.3 * n_rows))
+            axes = np.array(axes).flatten()
+            fig.suptitle(
+                f"Cek Linearitas Fitur Kategori vs '{target_col}'",
+                fontsize=14.5, fontweight='bold', y=1.02
+            )
+
+            for idx, col in enumerate(plot_cat_cols):
+                ax = axes[idx]
+                sub_valid, tick_labels = encoded_map_info[col]
+                grouped = sub_valid.groupby('_encoded_col')['_y_num'].mean().reset_index().sort_values('_encoded_col')
+
+                if is_classification and is_binary:
+                    prob = np.clip(grouped['_y_num'], 1e-3, 1 - 1e-3)
+                    grouped['y_plot'] = np.log(prob / (1 - prob))
+                    y_title = f"Log-Odds ({unique_classes[1]})"
+                else:
+                    grouped['y_plot'] = grouped['_y_num']
+                    y_title = f"Rata-rata {target_col}"
+
+                x_pos = np.arange(len(grouped))
+                ax.plot(
+                    x_pos, grouped['y_plot'],
+                    marker='o', color='#2563EB', linewidth=2, markersize=6,
+                    label='Nilai Aktual per Kategori'
+                )
+
+                if len(grouped) >= 2:
+                    slope, intercept = np.polyfit(x_pos, grouped['y_plot'], 1)
+                    ax.plot(
+                        x_pos, slope * x_pos + intercept,
+                        color='#DC2626', linestyle='--', linewidth=1.5,
+                        label='Garis Linear Ideal'
+                    )
+
+                x_labels = [tick_labels.get(code, str(code)) for code in grouped['_encoded_col']]
+                ax.set_xticks(x_pos)
+                ax.set_xticklabels(x_labels, rotation=20 if len(x_labels) > 3 else 0)
+                ax.set_title(f"Linearitas: {col}", fontsize=11, fontweight='bold')
+                ax.set_xlabel(col, fontsize=9.5)
+                ax.set_ylabel(y_title if idx % n_cols == 0 else "", fontsize=9.5)
+                ax.legend(fontsize=8)
+
+            for j in range(idx + 1, len(axes)):
+                axes[j].set_visible(False)
+
+            plt.tight_layout()
+            plt.show()
+
+    if return_summary:
+        return {
+            'numeric_summary': num_summary_df,
+            'categorical_summary': cat_summary_df
+        }
+    return None
