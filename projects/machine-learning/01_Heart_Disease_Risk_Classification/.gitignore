@@ -54,6 +54,7 @@ pnpm-debug.log*
 *.swp
 *.swo
 .DS_Store
+catboost_info/
 Thumbs.db
 
 # Dataset & Model Artifacts (hapus tanda # jika ukuran file besar)
