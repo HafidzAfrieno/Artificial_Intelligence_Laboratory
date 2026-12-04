@@ -44,6 +44,16 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "selection_scoring": None,       # untuk RFECV
     "selection_step": 1,             # untuk RFE / RFECV
     "selection_cv_splits": 3,        # untuk RFECV
+     # ---- balancing (Tahap 4) ----
+    "balancing_enabled": False,
+    "balancing_method": "none",      # none | random_under | random_over | smote | borderline_smote | adasyn |
+                                     # svm_smote | smotenc | smoten | smote_enn | smote_tomek | nearmiss |
+                                     # tomek | cluster_centroids | class_weight
+    "sampling_strategy": "auto",     # str | float (0-1, hanya binary) | dict {kelas: jumlah}
+    "k_neighbors": 5,                # SMOTE family, ADASYN (n_neighbors)
+    "nearmiss_version": 1,           # 1 | 2 | 3
+    "class_weight": "balanced",      # "balanced" atau dict {kelas: bobot}
+    "smote_categorical_indices": None,  # override manual indeks kolom kategorikal untuk SMOTENC
 }
 
 
