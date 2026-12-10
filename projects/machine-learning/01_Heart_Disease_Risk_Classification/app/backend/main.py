@@ -4,6 +4,7 @@ import pandas as pd
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from huggingface_hub import hf_hub_download
 from pydantic import BaseModel
 
 app = FastAPI(title="Cardiology Risk Screening API")
@@ -15,8 +16,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Muat model pipeline (.pkl)
-MODEL_PATH = Path("model/artifacts/final_rf_heart_disease.pkl")
+HF_REPO_ID = "HafidzAfrieno/HeartDiseaseRisk_Classification"
+HF_FILENAME = "final_rf_heart_disease.pkl"
+
+MODEL_PATH = hf_hub_download(
+    repo_id=HF_REPO_ID,
+    filename=HF_FILENAME,
+)
 model = joblib.load(MODEL_PATH)
 
 class PatientData(BaseModel):
@@ -32,6 +38,7 @@ class PatientData(BaseModel):
     Oldpeak: float
     ST_Slope: str
 
+
 @app.post("/api/predict")
 def predict_risk(data: PatientData):
     df = pd.DataFrame([data.model_dump()])
@@ -45,7 +52,6 @@ def predict_risk(data: PatientData):
         "probability_presence": round(float(proba[1]) * 100, 2),
     }
 
-# Sajikan folder frontend secara langsung di root URL
 FRONTEND_DIR = Path("app/frontend")
 if FRONTEND_DIR.exists():
     app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
