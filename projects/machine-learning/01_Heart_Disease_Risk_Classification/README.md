@@ -3,7 +3,7 @@
 Sistem klasifikasi risiko penyakit jantung *end-to-end* yang menggabungkan *pipeline* Machine Learning modular dengan aplikasi web berbasis **FastAPI** (*backend*) dan **React.js** (*frontend*).
 
 ## Struktur Direktori
-
+```text
 01_Heart_Disease_Risk_Classification/
 ├── app/
 │   ├── backend/        # REST API menggunakan FastAPI
@@ -19,3 +19,4 @@ Sistem klasifikasi risiko penyakit jantung *end-to-end* yang menggabungkan *pipe
 ├── .gitignore          # Daftar file/folder yang diabaikan Git
 ├── docker-compose.yml  # Orkestrasi container FastAPI & React.js
 └── requirements.txt    # Dependensi Python proyek
+```
