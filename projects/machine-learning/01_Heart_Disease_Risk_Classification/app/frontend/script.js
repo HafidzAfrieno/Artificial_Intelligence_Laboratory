@@ -1,6 +1,7 @@
 const form = document.getElementById("patient-form");
 const submitBtn = document.getElementById("submit-btn");
 const emptyState = document.getElementById("empty-state");
+const errorBox = document.getElementById("error-box");
 const resultContent = document.getElementById("result-content");
 const diagnosisBox = document.getElementById("diagnosis-box");
 const diagnosisLabel = document.getElementById("diagnosis-label");
@@ -10,10 +11,36 @@ const probAbsenceText = document.getElementById("prob-absence");
 const barPresence = document.getElementById("bar-presence");
 const barAbsence = document.getElementById("bar-absence");
 
+const BTN_LABEL = "Analisis Risiko Pasien";
+
+// Ubah respons error FastAPI (422 dll.) menjadi pesan yang mudah dibaca.
+async function readError(response) {
+  try {
+    const body = await response.json();
+    if (Array.isArray(body.detail)) {
+      return body.detail
+        .map((d) => `${(d.loc || []).slice(1).join(".")}: ${d.msg}`)
+        .join("; ");
+    }
+    if (typeof body.detail === "string") return body.detail;
+  } catch (_) {
+    /* body bukan JSON */
+  }
+  return "Gagal memproses prediksi pada server.";
+}
+
+function showError(message) {
+  errorBox.textContent = `Terjadi kesalahan: ${message}`;
+  errorBox.classList.remove("hidden");
+  resultContent.classList.add("hidden");
+  emptyState.classList.add("hidden");
+}
+
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   submitBtn.disabled = true;
   submitBtn.textContent = "Menganalisis Data...";
+  errorBox.classList.add("hidden");
 
   const formData = new FormData(form);
   const payload = {
@@ -38,8 +65,7 @@ form.addEventListener("submit", async (e) => {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`HTTP ${response.status} - ${errorText || "Gagal memproses prediksi pada server."}`);
+      throw new Error(`HTTP ${response.status} - ${await readError(response)}`);
     }
 
     const data = await response.json();
@@ -57,9 +83,9 @@ form.addEventListener("submit", async (e) => {
     barPresence.style.width = `${data.probability_presence}%`;
     barAbsence.style.width = `${data.probability_absence}%`;
   } catch (error) {
-    alert(`Terjadi kesalahan: ${error.message}`);
+    showError(error.message);
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = "Analisis Risiko Pasien";
+    submitBtn.textContent = BTN_LABEL;
   }
 });

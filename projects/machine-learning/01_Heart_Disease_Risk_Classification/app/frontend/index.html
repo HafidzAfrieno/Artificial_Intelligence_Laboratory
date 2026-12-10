@@ -34,7 +34,7 @@
         <div class="form-grid">
           <div class="form-group">
             <label for="Age">Usia (Tahun)</label>
-            <input type="number" id="Age" name="Age" value="48" min="1" max="120" required />
+            <input type="number" id="Age" name="Age" value="48" min="1" max="120" step="1" required />
           </div>
 
           <div class="form-group">
@@ -57,12 +57,12 @@
 
           <div class="form-group">
             <label for="RestingBP">Tekanan Darah Istirahat (mm Hg)</label>
-            <input type="number" id="RestingBP" name="RestingBP" value="130" required />
+            <input type="number" id="RestingBP" name="RestingBP" value="130" min="0" max="300" step="1" required />
           </div>
 
           <div class="form-group">
             <label for="Cholesterol">Kolesterol Serum (mg/dl)</label>
-            <input type="number" id="Cholesterol" name="Cholesterol" value="235" required />
+            <input type="number" id="Cholesterol" name="Cholesterol" value="235" min="0" max="1000" step="1" required />
           </div>
 
           <div class="form-group">
@@ -84,7 +84,7 @@
 
           <div class="form-group">
             <label for="MaxHR">Detak Jantung Maksimum (bpm)</label>
-            <input type="number" id="MaxHR" name="MaxHR" value="155" required />
+            <input type="number" id="MaxHR" name="MaxHR" value="155" min="30" max="250" step="1" required />
           </div>
 
           <div class="form-group">
@@ -97,7 +97,7 @@
 
           <div class="form-group">
             <label for="Oldpeak">Oldpeak (Depresi ST)</label>
-            <input type="number" step="0.1" id="Oldpeak" name="Oldpeak" value="0.5" required />
+            <input type="number" step="0.1" id="Oldpeak" name="Oldpeak" value="0.5" min="-5" max="10" required />
           </div>
 
           <div class="form-group">
@@ -127,8 +127,11 @@
         <span>Isi parameter klinis di sebelah kiri lalu klik <strong>Analisis Risiko Pasien</strong>.</span>
       </div>
 
+      <!-- Pesan Error (tampil jika request gagal) -->
+      <div id="error-box" class="error-box hidden" role="alert"></div>
+
       <!-- Tampilan Hasil Setelah Prediksi -->
-      <div id="result-content" class="result-content hidden">
+      <div id="result-content" class="result-content hidden" aria-live="polite">
         <div id="diagnosis-box" class="diagnosis-box">
           <span class="diag-tag">Status Prediksi</span>
           <h3 id="diagnosis-label">-</h3>
