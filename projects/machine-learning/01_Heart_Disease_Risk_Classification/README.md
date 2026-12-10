@@ -4,7 +4,6 @@ Sistem klasifikasi risiko penyakit jantung *end-to-end* yang menggabungkan *pipe
 
 ## Struktur Direktori
 
-```text
 01_Heart_Disease_Risk_Classification/
 ├── app/
 │   ├── backend/          # REST API menggunakan FastAPI
@@ -16,7 +15,6 @@ Sistem klasifikasi risiko penyakit jantung *end-to-end* yang menggabungkan *pipe
 │   ├── artifacts/        # Model terlatih (.joblib) & metrik evaluasi
 │   ├── notebooks/        # Eksplorasi interaktif (Jupyter Notebook)
 │   └── src/              # Modul Python terstruktur untuk pipeline ML
-├── tests/                # Unit test untuk pipeline ML dan FastAPI
 ├── .env.example          # Template environment variables
 ├── .gitignore            # Daftar file/folder yang diabaikan Git
 ├── docker-compose.yml    # Orkestrasi container FastAPI & React.js

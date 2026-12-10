@@ -1,12 +1,168 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Heart Disease Risk Classification</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CardioCare — Dasbor Skrining Risiko Jantung</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Top Header Rumah Sakit -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="cross-icon">+</span>
+        <div>
+          <h1>CardioCare Clinical System</h1>
+          <p>Unit Kardiologi • Modul Skrining Penyakit Jantung</p>
+        </div>
+      </div>
+      <span class="status-badge">Model Aktif: Random Forest</span>
+    </div>
+  </header>
+
+  <!-- Konten Utama Dasbor -->
+  <main class="dashboard">
+    <!-- Kolom Kiri: Formulir Rekam Medis & Tanda Vital -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Parameter Klinis Pasien</h2>
+        <span class="subtitle">Lengkapi data tanda vital dan hasil pemeriksaan EKG</span>
+      </div>
+
+      <form id="patient-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="Age">Usia (Tahun)</label>
+            <input type="number" id="Age" name="Age" value="48" min="1" max="120" required />
+          </div>
+
+          <div class="form-group">
+            <label for="Sex">Jenis Kelamin</label>
+            <select id="Sex" name="Sex">
+              <option value="M">M — Laki-laki</option>
+              <option value="F">F — Perempuan</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="ChestPainType">Tipe Nyeri Dada (Chest Pain)</label>
+            <select id="ChestPainType" name="ChestPainType">
+              <option value="ATA">ATA — Atypical Angina</option>
+              <option value="NAP">NAP — Non-Anginal Pain</option>
+              <option value="ASY">ASY — Asymptomatic</option>
+              <option value="TA">TA — Typical Angina</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="RestingBP">Tekanan Darah Istirahat (mm Hg)</label>
+            <input type="number" id="RestingBP" name="RestingBP" value="130" required />
+          </div>
+
+          <div class="form-group">
+            <label for="Cholesterol">Kolesterol Serum (mg/dl)</label>
+            <input type="number" id="Cholesterol" name="Cholesterol" value="235" required />
+          </div>
+
+          <div class="form-group">
+            <label for="FastingBS">Gula Darah Puasa (&gt; 120 mg/dl)</label>
+            <select id="FastingBS" name="FastingBS">
+              <option value="0">0 — Normal (&le; 120 mg/dl)</option>
+              <option value="1">1 — Tinggi (&gt; 120 mg/dl)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="RestingECG">Hasil EKG Istirahat</label>
+            <select id="RestingECG" name="RestingECG">
+              <option value="Normal">Normal</option>
+              <option value="ST">ST — Kelainan Gelombang ST-T</option>
+              <option value="LVH">LVH — Hipertrofi Ventrikel Kiri</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="MaxHR">Detak Jantung Maksimum (bpm)</label>
+            <input type="number" id="MaxHR" name="MaxHR" value="155" required />
+          </div>
+
+          <div class="form-group">
+            <label for="ExerciseAngina">Angina Akibat Olahraga</label>
+            <select id="ExerciseAngina" name="ExerciseAngina">
+              <option value="N">N — Tidak</option>
+              <option value="Y">Y — Ya</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="Oldpeak">Oldpeak (Depresi ST)</label>
+            <input type="number" step="0.1" id="Oldpeak" name="Oldpeak" value="0.5" required />
+          </div>
+
+          <div class="form-group">
+            <label for="ST_Slope">Kemiringan Segmen ST</label>
+            <select id="ST_Slope" name="ST_Slope">
+              <option value="Up">Up — Naik</option>
+              <option value="Flat">Flat — Datar</option>
+              <option value="Down">Down — Turun</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn-primary">Analisis Risiko Pasien</button>
+      </form>
+    </section>
+
+    <!-- Kolom Kanan: Panel Hasil Diagnostik -->
+    <section class="card result-panel">
+      <div class="card-header">
+        <h2>Ringkasan Diagnostik</h2>
+        <span class="subtitle">Output probabilitas berbasis model klinis</span>
+      </div>
+
+      <!-- Tampilan Awal Sebelum Prediksi -->
+      <div id="empty-state" class="empty-state">
+        <p>Belum ada data yang dianalisis.</p>
+        <span>Isi parameter klinis di sebelah kiri lalu klik <strong>Analisis Risiko Pasien</strong>.</span>
+      </div>
+
+      <!-- Tampilan Hasil Setelah Prediksi -->
+      <div id="result-content" class="result-content hidden">
+        <div id="diagnosis-box" class="diagnosis-box">
+          <span class="diag-tag">Status Prediksi</span>
+          <h3 id="diagnosis-label">-</h3>
+        </div>
+
+        <div class="metrics">
+          <div class="metric-item">
+            <div class="metric-header">
+              <span>Probabilitas Presence (Risiko Jantung)</span>
+              <strong id="prob-presence">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div id="bar-presence" class="progress-fill presence" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="metric-item">
+            <div class="metric-header">
+              <span>Probabilitas Absence (Normal)</span>
+              <strong id="prob-absence">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div id="bar-absence" class="progress-fill absence" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <p class="disclaimer">
+          *Hasil ini merupakan alat bantu skrining awal berbasis machine learning dan bukan pengganti diagnosis dokter spesialis jantung.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
 </html>
