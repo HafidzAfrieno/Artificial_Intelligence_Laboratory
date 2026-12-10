@@ -6,16 +6,16 @@ Sistem klasifikasi risiko penyakit jantung *end-to-end* yang menggabungkan *pipe
 
 01_Heart_Disease_Risk_Classification/
 ├── app/
-│   ├── backend/          # REST API menggunakan FastAPI
-│   └── frontend/         # Antarmuka pengguna menggunakan React.js (Vite)
+│   ├── backend/        # REST API menggunakan FastAPI
+│   └── frontend/       # Antarmuka pengguna menggunakan React.js (Vite)
 ├── dataset/
-│   ├── raw/              # Dataset mentah
-│   └── processed/        # Dataset hasil preprocessing dan split
+│   ├── raw/            # Dataset mentah
+│   └── processed/      # Dataset hasil preprocessing dan split
 ├── model/
-│   ├── artifacts/        # Model terlatih (.joblib) & metrik evaluasi
-│   ├── notebooks/        # Eksplorasi interaktif (Jupyter Notebook)
-│   └── src/              # Modul Python terstruktur untuk pipeline ML
-├── .env.example          # Template environment variables
-├── .gitignore            # Daftar file/folder yang diabaikan Git
-├── docker-compose.yml    # Orkestrasi container FastAPI & React.js
-└── requirements.txt      # Dependensi Python proyek
+│   ├── artifacts/      # Model terlatih (.joblib) & metrik evaluasi
+│   ├── notebooks/      # Eksplorasi interaktif (Jupyter Notebook)
+│   └── src/            # Modul Python terstruktur untuk pipeline ML
+├── .env.example        # Template environment variables
+├── .gitignore          # Daftar file/folder yang diabaikan Git
+├── docker-compose.yml  # Orkestrasi container FastAPI & React.js
+└── requirements.txt    # Dependensi Python proyek
