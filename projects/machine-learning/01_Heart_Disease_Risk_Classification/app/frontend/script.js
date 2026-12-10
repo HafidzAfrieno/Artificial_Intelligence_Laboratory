@@ -10,13 +10,6 @@ const probAbsenceText = document.getElementById("prob-absence");
 const barPresence = document.getElementById("bar-presence");
 const barAbsence = document.getElementById("bar-absence");
 
-const isLocalPreview =
-  window.location.protocol === "file:" ||
-  (["127.0.0.1", "localhost"].includes(window.location.hostname) &&
-    window.location.port !== "8000");
-
-const API_BASE = isLocalPreview ? "http://127.0.0.1:8000" : "";
-
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   submitBtn.disabled = true;
@@ -38,14 +31,15 @@ form.addEventListener("submit", async (e) => {
   };
 
   try {
-    const response = await fetch(`${API_BASE}/api/predict`, {
+    const response = await fetch("/api/predict", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
-      throw new Error("Gagal memproses prediksi pada server.");
+      const errorText = await response.text();
+      throw new Error(`HTTP ${response.status} - ${errorText || "Gagal memproses prediksi pada server."}`);
     }
 
     const data = await response.json();
