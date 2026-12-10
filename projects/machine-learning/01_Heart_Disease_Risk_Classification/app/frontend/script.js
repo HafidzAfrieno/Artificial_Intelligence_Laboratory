@@ -10,9 +10,12 @@ const probAbsenceText = document.getElementById("prob-absence");
 const barPresence = document.getElementById("bar-presence");
 const barAbsence = document.getElementById("bar-absence");
 
-// Otomatis memakai domain server saat dijalankan lewat FastAPI/Hugging Face,
-// atau fallback ke localhost:8000 jika index.html dibuka langsung via Live Server
-const API_BASE = window.location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
+const isLocalPreview =
+  window.location.protocol === "file:" ||
+  (["127.0.0.1", "localhost"].includes(window.location.hostname) &&
+    window.location.port !== "8000");
+
+const API_BASE = isLocalPreview ? "http://127.0.0.1:8000" : "";
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();

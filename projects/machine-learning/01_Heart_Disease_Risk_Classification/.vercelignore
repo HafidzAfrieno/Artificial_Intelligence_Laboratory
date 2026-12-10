@@ -1,0 +1,8 @@
+dataset/
+model/
+**/model/notebooks/
+**/model/artifacts/*.pkl
+.env
+.env.example
+__pycache__/
+*.pyc

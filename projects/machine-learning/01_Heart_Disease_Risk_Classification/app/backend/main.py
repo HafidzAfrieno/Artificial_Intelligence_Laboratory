@@ -22,6 +22,7 @@ HF_FILENAME = "final_rf_heart_disease.pkl"
 MODEL_PATH = hf_hub_download(
     repo_id=HF_REPO_ID,
     filename=HF_FILENAME,
+    cache_dir="/tmp"
 )
 model = joblib.load(MODEL_PATH)
 

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "builds": [
+    {
+      "src": "app/backend/main.py",
+      "use": "@vercel/python"
+    },
+    {
+      "src": "app/frontend/**",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "app/backend/main.py"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "app/frontend/$1"
+    }
+  ]
+}
