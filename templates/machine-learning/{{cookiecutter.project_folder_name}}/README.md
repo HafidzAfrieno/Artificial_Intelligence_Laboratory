@@ -21,6 +21,5 @@ dengan aplikasi web interaktif berbasis **Streamlit**.
 │   └── src/              # Modul Python pipeline ML
 ├── .env.example
 ├── .gitignore
-├── docker-compose.yml
 └── requirements.txt
 ```

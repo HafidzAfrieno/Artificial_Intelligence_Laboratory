@@ -1,0 +1,7 @@
+{
+    "project_number": "01",
+    "project_name": "Heart Disease Risk",
+    "project_type": "Classification",
+    "project_title": "{{ cookiecutter.project_name }} {{ cookiecutter.project_type }}",
+    "project_folder_name": "{{ cookiecutter.project_number }}_{{ cookiecutter.project_name.replace(' ', '_') }}_{{ cookiecutter.project_type.replace(' ', '_') }}"
+}
