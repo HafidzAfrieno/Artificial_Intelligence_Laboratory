@@ -49,6 +49,13 @@ FURNISHING_LABELS = {
 NUMERIC_KEYS = ["area", "bedrooms", "bathrooms", "stories", "parking"]
 BOOL_KEYS = ["mainroad", "guestroom", "basement", "hotwaterheating", "airconditioning", "prefarea"]
 
+USD_TO_IDR = 18413.15
+
+def format_usd(value: float) -> str:
+    """Format angka ke format mata uang Dolar AS (USD)."""
+    rounded = int(round(float(value)))
+    return f"$ {rounded:,.0f}"
+
 
 def format_rupiah(value: float) -> str:
     """Format angka ke format mata uang Rupiah (id-ID)."""
@@ -644,6 +651,19 @@ st.markdown(
       grid-template-columns: 1fr !important;
     }
   }
+
+  .estimate-converted {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 8px 18px;
+    border-radius: var(--radius-pill);
+    background: var(--primary-soft);
+    border: 1px solid rgba(125, 141, 57, 0.2);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--primary-dark);
+    font-variant-numeric: tabular-nums;
+  }
 </style>
 """,
     unsafe_allow_html=True,
@@ -940,21 +960,37 @@ if predict_clicked:
 # ==============================================================================
 # 9. KARTU HASIL ESTIMASI PREDIKSI
 # ==============================================================================
+rate_label = format_rupiah(USD_TO_IDR)
+
 if st.session_state.get("predicted_price") is not None and st.session_state.get("is_predicted"):
-    display_price = format_rupiah(st.session_state["predicted_price"])
+    price_usd = st.session_state["predicted_price"]
+    display_usd = format_usd(price_usd)
+    display_idr = format_rupiah(price_usd * USD_TO_IDR)
+    converted_html = (
+        f'<div class="estimate-converted">≈ {display_idr}</div>'
+        f'<p class="estimate-rate-note">Asumsi kurs: $1 = {rate_label}</p>'
+    )
     hint_html = ""
 elif st.session_state.get("predicted_price") is not None and not st.session_state.get("is_predicted"):
-    display_price = format_rupiah(st.session_state["predicted_price"])
+    price_usd = st.session_state["predicted_price"]
+    display_usd = format_usd(price_usd)
+    display_idr = format_rupiah(price_usd * USD_TO_IDR)
+    converted_html = (
+        f'<div class="estimate-converted">≈ {display_idr}</div>'
+        f'<p class="estimate-rate-note">Asumsi kurs: $1 = {rate_label}</p>'
+    )
     hint_html = '<p class="estimate-hint">Input telah berubah. Klik tombol <strong>Prediksi Harga Rumah</strong> untuk memperbarui hasil.</p>'
 else:
-    display_price = "Rp —"
+    display_usd = "$ —"
+    converted_html = '<div class="estimate-converted">≈ Rp —</div>'
     hint_html = '<p class="estimate-hint">Silakan atur spesifikasi rumah lalu klik tombol <strong>Prediksi Harga Rumah</strong>.</p>'
 
 st.markdown(
     f"""
 <article class="estimate-card">
   <p class="estimate-prefix">Prediksi Harga Rumahnya Sebesar</p>
-  <div class="estimate-price">{display_price}</div>
+  <div class="estimate-price">{display_usd}</div>
+  {converted_html}
   {hint_html}
 </article>
 """,
