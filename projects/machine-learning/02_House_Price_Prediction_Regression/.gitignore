@@ -62,3 +62,6 @@ Thumbs.db
 # **/dataset/processed/*.csv
 **/model/artifacts/*.joblib
 **/model/artifacts/*.pkl
+
+!**/app/*.joblib
+!**/app/*.pkl
