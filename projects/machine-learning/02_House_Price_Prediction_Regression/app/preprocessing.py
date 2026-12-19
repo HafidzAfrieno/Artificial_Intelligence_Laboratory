@@ -17,10 +17,3 @@ def fe_categorical(df: pd.DataFrame) -> pd.DataFrame:
     df_new = df.copy()
     df_new["furnishingstatus"] = (df_new["furnishingstatus"].str.strip().str.lower().replace({"semi-furnish": "semi-furnished"}))
     return df_new
-
-feature_engineering = Pipeline(
-    steps=[
-        ("fe_num", FunctionTransformer(fe_numeric, validate=False)),
-        ("fe_cat", FunctionTransformer(fe_categorical, validate=False)),
-    ]
-)
