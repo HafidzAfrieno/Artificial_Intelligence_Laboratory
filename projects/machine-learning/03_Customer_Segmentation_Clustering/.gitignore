@@ -57,8 +57,8 @@ pnpm-debug.log*
 catboost_info/
 Thumbs.db
 
-# Dataset & Model Artifacts (hapus tanda # jika ukuran file besar)
-# **/dataset/raw/*.csv
-# **/dataset/processed/*.csv
+# Dataset & Model Artifacts 
+**/dataset/raw/*.csv
+**/dataset/processed/*.csv
 **/model/artifacts/*.joblib
 **/model/artifacts/*.pkl
