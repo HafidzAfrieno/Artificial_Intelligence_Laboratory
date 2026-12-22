@@ -23,3 +23,5 @@ dengan aplikasi web interaktif berbasis **Streamlit**.
 ├── .gitignore
 └── requirements.txt
 ```
+## Source Dataset
+Src: https://www.kaggle.com/datasets/abdallahwagih/mall-customers-segmentation

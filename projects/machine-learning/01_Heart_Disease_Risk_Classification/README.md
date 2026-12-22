@@ -20,3 +20,5 @@ Sistem klasifikasi risiko penyakit jantung *end-to-end* yang menggabungkan *pipe
 ├── docker-compose.yml  # Orkestrasi container FastAPI & React.js
 └── requirements.txt    # Dependensi Python proyek
 ```
+## Source Dataset
+Src: https://www.kaggle.com/datasets/johnsmith88/heart-disease-dataset
