@@ -21,4 +21,7 @@ Sistem klasifikasi risiko penyakit jantung *end-to-end* yang menggabungkan *pipe
 └── requirements.txt    # Dependensi Python proyek
 ```
 ## Source Dataset
-Src: https://www.kaggle.com/datasets/johnsmith88/heart-disease-dataset
+Src : https://www.kaggle.com/datasets/johnsmith88/heart-disease-dataset
+
+## Model Implementation
+App : https://01-heart-disease-risk-classification.streamlit.app

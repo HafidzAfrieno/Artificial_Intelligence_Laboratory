@@ -24,4 +24,7 @@ dengan aplikasi web interaktif berbasis **Streamlit**.
 └── requirements.txt
 ```
 ## Source Dataset
-Src: https://www.kaggle.com/datasets/yasserh/housing-prices-dataset
+Src : https://www.kaggle.com/datasets/yasserh/housing-prices-dataset
+
+## Model Implementation
+App : https://housepriceprediction-regression.streamlit.app
