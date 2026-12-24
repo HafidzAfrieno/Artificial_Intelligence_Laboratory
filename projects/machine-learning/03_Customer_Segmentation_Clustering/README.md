@@ -27,4 +27,4 @@ dengan aplikasi web interaktif berbasis **Streamlit**.
 Src : https://www.kaggle.com/datasets/abdallahwagih/mall-customers-segmentation
 
 ## Model Implementation
-App :
+App : https://03-customer-segmentation-clustering.streamlit.app
