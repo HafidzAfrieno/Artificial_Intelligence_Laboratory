@@ -27,4 +27,4 @@ dengan aplikasi web interaktif berbasis **Streamlit**.
 Src : https://www.kaggle.com/datasets/iammustafatz/diabetes-prediction-dataset
 
 ## Model Implementation
-App :.......
+App : https://04-diabetes-risk-classification.streamlit.app
