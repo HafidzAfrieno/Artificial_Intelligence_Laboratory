@@ -1,0 +1,21 @@
+brand,model,model_year,milage,fuel_type,engine,transmission,ext_col,int_col,accident,clean_title,horsepower,car_age
+Toyota,Camry SE,2019,45210.0,Gasoline,203.0HP 2.5L 4 Cylinder Engine Gasoline Fuel,8-Speed A/T,White,Black,None reported,Yes,203.0,7
+Ford,F-150 XLT,2018,68500.0,Gasoline,375.0HP 3.5L V6 Cylinder Engine Gasoline Fuel,10-Speed A/T,Blue,Gray,None reported,Yes,375.0,8
+BMW,X5 xDrive40i,2021,28900.0,Gasoline,335.0HP 3.0L Straight 6 Cylinder Engine Gasoline Fuel,8-Speed A/T,Black,Brown,None reported,Yes,335.0,5
+Lexus,ES 350 Base,2017,72300.0,Gasoline,268.0HP 3.5L V6 Cylinder Engine Gasoline Fuel,6-Speed A/T,Silver,Black,At least 1 accident or damage reported,Yes,268.0,9
+Tesla,Model 3 Long Range,2022,18750.0,,346.0HP Electric Motor Electric Fuel System,A/T,Red,White,None reported,Yes,346.0,4
+Audi,A4 2.0T Premium,2016,89400.0,Gasoline,252.0HP 2.0L 4 Cylinder Engine Gasoline Fuel,7-Speed A/T,Gray,Black,None reported,Yes,252.0,10
+Hyundai,Tucson SEL,2020,39800.0,Gasoline,2.4L I4 16V GDI DOHC,6-Speed A/T,Blue,Gray,None reported,,,6
+INFINITI,QX60 Base,2015,104500.0,Gasoline,265.0HP 3.5L V6 Cylinder Engine Gasoline Fuel,CVT Transmission,White,Beige,At least 1 accident or damage reported,Yes,265.0,11
+Acura,MDX Technology,2019,52600.0,Gasoline,290.0HP 3.5L V6 Cylinder Engine Gasoline Fuel,9-Speed A/T,Black,Black,None reported,Yes,290.0,7
+Land,Rover Discovery HSE,2018,61200.0,Gasoline,340.0HP 3.0L V6 Cylinder Engine Gasoline Fuel,8-Speed A/T,Silver,Black,None reported,Yes,340.0,8
+Lincoln,Navigator Reserve,2020,41300.0,Gasoline,450.0HP 3.5L V6 Cylinder Engine Gasoline Fuel,10-Speed A/T,White,Brown,None reported,Yes,450.0,6
+Jaguar,XF 25t Premium,2017,57800.0,Gasoline,2.0 Liter Turbo,Automatic,Red,Beige,None reported,,,9
+Toyota,RAV4 Hybrid XLE,2021,24600.0,Hybrid,2.5L I4 16V PDI DOHC Hybrid,Automatic,Gray,Black,None reported,Yes,,5
+Ford,Mustang GT Premium,2019,31500.0,Gasoline,460.0HP 5.0L 8 Cylinder Engine Gasoline Fuel,6-Speed M/T,Yellow,Black,None reported,Yes,460.0,7
+BMW,330 i xDrive,2020,36700.0,Gasoline,255.0HP 2.0L 4 Cylinder Engine Gasoline Fuel,8-Speed A/T,Blue,Black,At least 1 accident or damage reported,Yes,255.0,6
+Audi,Q7 55 Premium Plus,2022,14900.0,Gasoline,335.0HP 3.0L V6 Cylinder Engine Gasoline Fuel,8-Speed A/T,Black,Black,None reported,,335.0,4
+Lexus,GX 460 Base,2014,118000.0,Gasoline,301.0HP 4.6L 8 Cylinder Engine Gasoline Fuel,6-Speed A/T,White,Beige,None reported,Yes,301.0,12
+Hyundai,Sonata Limited,2013,132400.0,Gasoline,2.4 Liter,6-Speed A/T,Silver,Gray,At least 1 accident or damage reported,Yes,,13
+Ford,Explorer Limited,2016,95700.0,E85 Flex Fuel,290.0HP 3.5L V6 Cylinder Engine Flex Fuel Capability,6-Speed A/T,Red,Black,None reported,Yes,290.0,10
+Toyota,Tacoma TRD Sport,2023,8200.0,Gasoline,278.0HP 3.5L V6 Cylinder Engine Gasoline Fuel,6-Speed A/T,Green,Black,None reported,Yes,278.0,3
