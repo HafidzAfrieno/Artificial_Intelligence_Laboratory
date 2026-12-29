@@ -27,4 +27,4 @@ dengan aplikasi web interaktif berbasis **Streamlit**.
 Src : https://www.kaggle.com/datasets/taeefnajib/used-car-price-prediction-dataset
 
 ## Model Implementation
-App :.......
+App : https://05-used-car-price-regression.streamlit.app
