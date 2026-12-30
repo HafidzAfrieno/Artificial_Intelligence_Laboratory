@@ -24,7 +24,7 @@ dengan aplikasi web interaktif berbasis **Streamlit**.
 └── requirements.txt
 ```
 ## Source Dataset
-Src :.......
+Src : https://www.kaggle.com/datasets/rohit8527kmr7518/online-retail-customer-classification-dataset
 
 ## Model Implementation
 App :.......
