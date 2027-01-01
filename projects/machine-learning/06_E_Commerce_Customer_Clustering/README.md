@@ -27,4 +27,4 @@ dengan aplikasi web interaktif berbasis **Streamlit**.
 Src : https://www.kaggle.com/datasets/rohit8527kmr7518/online-retail-customer-classification-dataset
 
 ## Model Implementation
-App :.......
+App : https://06-ecommerce-customer-clustering.streamlit.app
