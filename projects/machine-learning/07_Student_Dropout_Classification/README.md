@@ -24,7 +24,7 @@ dengan aplikasi web interaktif berbasis **Streamlit**.
 └── requirements.txt
 ```
 ## Source Dataset
-Src :.......
+Src : https://www.kaggle.com/datasets/meharshanali/student-dropout-prediction-dataset
 
 ## Model Implementation
 App :.......
